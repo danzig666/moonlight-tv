@@ -67,6 +67,7 @@ void session_input_init(stream_input_t *input, session_t *session, app_input_t *
     input->keyboard_evdev = NULL;
     input->keyboard_grab.wanted = false;
     input->keyboard_grab.focus_lost = false;
+    input->mouse_grab_wanted = false;
     if (!config->view_only && app_configuration->syskey_capture) {
         input->keyboard_evdev = keyboard_evdev_start();
     }
@@ -133,12 +134,20 @@ void session_input_screen_keyboard_closed(stream_input_t *input) {
 #endif
 }
 
-void session_input_set_mouse_grab(stream_input_t *input, bool grab) {
 #if FEATURE_INPUT_EVMOUSE
+static void update_mouse_grab(stream_input_t *input) {
     const session_config_t *config = &input->session->config;
     if (!config->view_only && config->hardware_mouse) {
+        bool grab = input->mouse_grab_wanted && !input->keyboard_grab.focus_lost;
         session_evmouse_set_grab(&input->evmouse, grab ? SDL_TRUE : SDL_FALSE);
     }
+}
+#endif
+
+void session_input_set_mouse_grab(stream_input_t *input, bool grab) {
+#if FEATURE_INPUT_EVMOUSE
+    input->mouse_grab_wanted = grab;
+    update_mouse_grab(input);
 #else
     (void) input;
     (void) grab;
@@ -159,6 +168,9 @@ void session_input_set_focused(stream_input_t *input, bool focused) {
 #if TARGET_WEBOS
     input->keyboard_grab.focus_lost = !focused;
     update_keyboard_grab(input);
+#if FEATURE_INPUT_EVMOUSE
+    update_mouse_grab(input);
+#endif
 #else
     (void) input;
     (void) focused;

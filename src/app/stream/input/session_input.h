@@ -57,6 +57,8 @@ typedef struct stream_input_t {
     struct {
         bool wanted, focus_lost;
     } keyboard_grab;
+    /* The same for "Use mouse hardware" mice (focus_lost is keyboard_grab's). */
+    bool mouse_grab_wanted;
 #endif
 } stream_input_t;
 
